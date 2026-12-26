@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parsePlan, parseTime, parseDuration, groupBySlot, reminderText, daySummary, sortDay } from "../planner.js";
+
+test("parses times with am pm and 24 hour clock", () => {
+  assert.deepEqual(parseTime("walk at 7 am"), { hour: 7, minute: 0, label: "7:00 AM" });
+  assert.deepEqual(parseTime("call at 10:30 pm"), { hour: 22, minute: 30, label: "10:30 PM" });
+  assert.deepEqual(parseTime("gym at 18:15"), { hour: 18, minute: 15, label: "6:15 PM" });
+  assert.equal(parseTime("buy 2 litres of milk"), null);
+});
+
+test("finds a real time even when a bare number appears earlier", () => {
+  assert.deepEqual(parseTime("buy 2 items at 5 pm"), { hour: 17, minute: 0, label: "5:00 PM" });
+  assert.deepEqual(parseTime("study for 2 hours at 3:30 pm"), { hour: 15, minute: 30, label: "3:30 PM" });
+  assert.equal(parseTime("25:00 call"), null);
+  assert.equal(parseTime("12:99 meeting"), null);
+  assert.equal(parseTime("15 pm invalid"), null);
+});
+
+test("parses durations", () => {
+  assert.equal(parseDuration("read for 20 minutes"), 20);
+  assert.equal(parseDuration("study for 1 hour"), 60);
+  assert.equal(parseDuration("deep work for 1.5 hrs"), 90);
+  assert.equal(parseDuration("walk for half an hour"), 30);
+  assert.equal(parseDuration("call mom"), null);
+});
+
+test("splits a spoken day into sorted slots", () => {
+  const items = parsePlan("buy groceries in the evening, walk at 7 am for 30 minutes, urgent call with client at 10:30 am then read a book at night");
+  assert.equal(items.length, 4);
+  const sorted = sortDay(items);
+  assert.equal(sorted[0].slot, "morning");
+  assert.match(sorted[0].title, /walk/i);
+  assert.equal(sorted.at(-1).slot, "night");
+  const urgent = items.find((item) => item.priority === "high");
+  assert.match(urgent.title, /call with client/i);
+  assert.equal(urgent.category, "work");
+});
+
+test("judge sample day end to end", () => {
+  const sample = "Walk at 7 am for 30 minutes, urgent call with client at 10:30 am, study system design in the afternoon for 1 hour, buy groceries in the evening, call mom at 8 pm, read a book at night for 20 minutes";
+  const items = parsePlan(sample);
+  const groups = groupBySlot(items);
+  assert.equal(items.length, 6);
+  assert.equal(groups.morning.length, 2);
+  assert.equal(groups.afternoon.length, 1);
+  assert.equal(groups.evening.length, 2);
+  assert.equal(groups.night.length, 1);
+  assert.equal(groups.anytime.length, 0);
+  assert.match(daySummary(items), /6 things planned\. 0 done\. 1 important\. 110 minutes blocked\./);
+  items[0].done = true;
+  assert.match(daySummary(items), /1 done/);
+  assert.equal(reminderText(groups.morning[0]), "Reminder: Walk at 7:00 AM. Keep 30 minutes for it.");
+});
+
+test("groups by slot and writes reminder text", () => {
+  const items = parsePlan("call mom at 8 pm, walk at 7 am for 30 minutes");
+  const groups = groupBySlot(items);
+  assert.equal(groups.morning.length, 1);
+  assert.equal(groups.evening.length, 1);
+  assert.equal(reminderText(groups.morning[0]), "Reminder: Walk at 7:00 AM. Keep 30 minutes for it.");
+});
+
+test("empty, whitespace, and null input stay empty with honest summary", () => {
+  assert.deepEqual(parsePlan(""), []);
+  assert.deepEqual(parsePlan("   ; , . "), []);
+  assert.deepEqual(parsePlan(null), []);
+  assert.deepEqual(parsePlan(undefined), []);
+  assert.match(daySummary([]), /Nothing planned yet/);
+  assert.match(daySummary(parsePlan("walk at 7 am")), /1 thing planned/);
+});
+
+test("mobile layout and Amplify config checks", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const amplify = readFileSync(new URL("../amplify.yml", import.meta.url), "utf8");
+  assert.match(html, /name="viewport"\s+content="width=device-width, initial-scale=1"/);
+  assert.match(css, /box-sizing:\s*border-box/);
+  assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /overflow-wrap:\s*anywhere/);
+  for (const file of ["index.html", "styles.css", "app.js", "planner.js"]) {
+    assert.ok(amplify.includes(file), `amplify.yml missing ${file}`);
+  }
+});

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DinBol. Say your day. See your day.</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <p class="tag">DinBol</p>
+      <h1>Say your day in one go.</h1>
+      <p class="sub">DinBol turns a messy voice note into a clear day. Morning, afternoon, evening and night. With reminder text you can copy anywhere.</p>
+    </header>
+
+    <section class="card">
+      <label for="planInput">Your day, in your own words</label>
+      <textarea id="planInput" rows="5" placeholder="Walk at 7 am for 30 minutes, urgent call with client at 10:30 am, buy groceries in the evening, read for 1 hour at night"></textarea>
+      <div class="row">
+        <button id="speakBtn" type="button">Speak</button>
+        <button id="makeBtn" type="button" class="primary">Make my day</button>
+        <button id="sampleBtn" type="button">Try a sample day</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+      <p id="voiceNote" class="note" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="row spread">
+        <h2>Your day</h2>
+        <button id="copyBtn" type="button">Copy reminders</button>
+      </div>
+      <p id="summary" class="note"></p>
+      <div id="dayView"></div>
+      <p id="copyNote" class="note" role="status"></p>
+    </section>
+
+    <footer>
+      <p>Your plan stays in this browser. Nothing is sent anywhere in this demo.</p>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
