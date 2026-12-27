@@ -3,43 +3,224 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="DinBol turns a messy voice note or typed paragraph into a clear day sorted into morning, afternoon, evening, and night with copyable reminder lines." />
+  <meta name="theme-color" content="#f7f1e5" />
   <title>DinBol. Say your day. See your day.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <main class="wrap">
-    <header>
-      <p class="tag">DinBol</p>
-      <h1>Say your day in one go.</h1>
-      <p class="sub">DinBol turns a messy voice note into a clear day. Morning, afternoon, evening and night. With reminder text you can copy anywhere.</p>
+  <a class="skip-link" href="#main">Skip to planner</a>
+
+  <div class="page-shell">
+    <header class="masthead" role="banner">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="5" fill="#d98a1c" />
+              <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.64 5.64l1.7 1.7M16.66 16.66l1.7 1.7M18.36 5.64l-1.7 1.7M7.34 16.66l-1.7 1.7" stroke="#f7f1e5" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div class="brand-copy">
+            <span class="tag">DinBol</span>
+            <span class="brand-tagline">Voice day planner</span>
+          </div>
+        </div>
+
+        <div class="topbar-meta">
+          <span id="todayChip" class="meta-pill meta-pill-date" aria-label="Today's date"></span>
+          <span class="meta-pill meta-pill-local">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="9" rx="2.5" stroke="currentColor" stroke-width="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>Stays in this browser</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-copy">
+          <h1>Say your day in one go.</h1>
+          <p class="sub">DinBol turns a messy voice note into a clear day. Morning, afternoon, evening and night. With reminder text you can copy anywhere.</p>
+        </div>
+        <div class="hero-rhythm" aria-hidden="true">
+          <span class="rhythm-pill rhythm-morning">Morning</span>
+          <span class="rhythm-pill rhythm-afternoon">Afternoon</span>
+          <span class="rhythm-pill rhythm-evening">Evening</span>
+          <span class="rhythm-pill rhythm-night">Night</span>
+        </div>
+      </div>
     </header>
 
-    <section class="card">
-      <label for="planInput">Your day, in your own words</label>
-      <textarea id="planInput" rows="5" placeholder="Walk at 7 am for 30 minutes, urgent call with client at 10:30 am, buy groceries in the evening, read for 1 hour at night"></textarea>
-      <div class="row">
-        <button id="speakBtn" type="button">Speak</button>
-        <button id="makeBtn" type="button" class="primary">Make my day</button>
-        <button id="sampleBtn" type="button">Try a sample day</button>
-        <button id="clearBtn" type="button">Clear</button>
-      </div>
-      <p id="voiceNote" class="note" role="status"></p>
-    </section>
+    <main id="main" class="workspace" tabindex="-1">
+      <section class="card capture-card" aria-labelledby="captureHeading">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Step 1 · Capture</p>
+            <h2 id="captureHeading">Voice or text note</h2>
+          </div>
+          <span class="kbd-hint" aria-hidden="true">⌘/Ctrl + Enter</span>
+        </div>
 
-    <section class="card">
-      <div class="row spread">
-        <h2>Your day</h2>
-        <button id="copyBtn" type="button">Copy reminders</button>
-      </div>
-      <p id="summary" class="note"></p>
-      <div id="dayView"></div>
-      <p id="copyNote" class="note" role="status"></p>
-    </section>
+        <form id="planForm" class="capture-form" novalidate>
+          <label for="planInput" class="field-label">Your day, in your own words</label>
+          <div class="textarea-frame">
+            <textarea
+              id="planInput"
+              name="planInput"
+              rows="6"
+              spellcheck="true"
+              aria-describedby="inputHelp voiceNote"
+              placeholder="Walk at 7 am for 30 minutes, urgent call with client at 10:30 am, buy groceries in the evening, read for 1 hour at night"
+            ></textarea>
+            <div class="textarea-foot">
+              <span id="inputHelp" class="field-help">Separate tasks with commas, &ldquo;then&rdquo;, or new lines.</span>
+              <span id="charCount" class="char-count" aria-live="polite">0 chars</span>
+            </div>
+          </div>
 
-    <footer>
+          <div class="action-bar" role="group" aria-label="Plan actions">
+            <button id="speakBtn" type="button" class="btn btn-voice" aria-pressed="false">
+              <span class="voice-dot" aria-hidden="true"></span>
+              <svg class="btn-icon mic-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span class="btn-label">Speak</span>
+            </button>
+
+            <button id="makeBtn" type="submit" class="btn btn-primary">
+              <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 7h10M4 12h16M4 17h7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+                <path d="M16.5 15.5l2 2 3.5-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Make my day</span>
+            </button>
+          </div>
+
+          <div class="secondary-bar" role="group" aria-label="Quick helpers">
+            <button id="sampleBtn" type="button" class="btn btn-soft">Try a sample day</button>
+            <button id="clearBtn" type="button" class="btn btn-ghost">Clear</button>
+          </div>
+
+          <p id="voiceNote" class="status-banner" role="status" aria-live="polite" hidden></p>
+        </form>
+
+        <div class="rule-strip" aria-label="What DinBol picks up automatically">
+          <p class="rule-strip-title">Picks up automatically</p>
+          <ul class="rule-chips">
+            <li class="rule-chip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Times (7 am, 18:15)</span>
+            </li>
+            <li class="rule-chip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14M5 12l3-3M5 12l3 3M19 12l-3-3M19 12l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Lengths (30 min, 1 hr)</span>
+            </li>
+            <li class="rule-chip rule-chip-urgent">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 4l8 15H4L12 4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                <path d="M12 10v4M12 16.8v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span>Urgent words</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card day-card" aria-labelledby="dayHeading">
+        <div class="card-head day-head">
+          <div>
+            <p class="eyebrow">Step 2 · Sorted day</p>
+            <h2 id="dayHeading">Your day</h2>
+          </div>
+          <button id="copyBtn" type="button" class="btn btn-copy">
+            <svg class="btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="9" y="9" width="10" height="10" rx="2.5" stroke="currentColor" stroke-width="2" />
+              <path d="M15 9V7.5A2.5 2.5 0 0 0 12.5 5h-5A2.5 2.5 0 0 0 5 7.5v5A2.5 2.5 0 0 0 7.5 15H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>Copy reminders</span>
+          </button>
+        </div>
+
+        <p id="summary" class="summary-line" aria-live="polite"></p>
+
+        <div id="statsStrip" class="stats-strip" hidden>
+          <div class="stat-tile">
+            <span class="stat-label">Planned</span>
+            <strong id="statPlanned" class="stat-value">0</strong>
+          </div>
+          <div class="stat-tile stat-tile-done">
+            <span class="stat-label">Done</span>
+            <strong id="statDone" class="stat-value">0</strong>
+            <div class="progress-track" aria-hidden="true">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+          </div>
+          <div class="stat-tile stat-tile-urgent">
+            <span class="stat-label">Important</span>
+            <strong id="statImportant" class="stat-value">0</strong>
+          </div>
+          <div class="stat-tile stat-tile-time">
+            <span class="stat-label">Blocked</span>
+            <strong id="statMinutes" class="stat-value">0 min</strong>
+          </div>
+        </div>
+
+        <nav id="slotNav" class="slot-nav" aria-label="Jump to time of day" hidden></nav>
+
+        <p id="copyNote" class="status-banner" role="status" aria-live="polite" hidden></p>
+
+        <div id="dayView" class="day-view"></div>
+      </section>
+    </main>
+
+    <footer class="footer" role="contentinfo">
       <p>Your plan stays in this browser. Nothing is sent anywhere in this demo.</p>
+      <p class="footer-note">Voice typing works best in Chrome; typing works in every browser.</p>
     </footer>
-  </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toastText" class="toast-text"></span>
+  </div>
+
+  <dialog id="clearDialog" class="dialog" aria-labelledby="clearDialogTitle" aria-describedby="clearDialogDesc">
+    <div class="dialog-body">
+      <p class="eyebrow dialog-eyebrow">Confirm</p>
+      <h2 id="clearDialogTitle">Clear your day?</h2>
+      <p id="clearDialogDesc" class="dialog-desc">This removes your note and sorted tasks from this browser.</p>
+      <div class="dialog-actions">
+        <button id="cancelClearBtn" type="button" class="btn btn-soft">Keep my day</button>
+        <button id="confirmClearBtn" type="button" class="btn btn-danger">Clear day</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="remindersDialog" class="dialog" aria-labelledby="remindersDialogTitle" aria-describedby="remindersDialogDesc">
+    <div class="dialog-body">
+      <p class="eyebrow">Reminders</p>
+      <h2 id="remindersDialogTitle">Copy your reminder lines</h2>
+      <p id="remindersDialogDesc" class="dialog-desc">Clipboard access was unavailable, so your reminder lines are ready to select and copy below.</p>
+      <label for="remindersText" class="sr-only">Reminder lines</label>
+      <textarea id="remindersText" class="dialog-textarea" rows="7" readonly></textarea>
+      <div class="dialog-actions">
+        <button id="selectRemindersBtn" type="button" class="btn btn-primary">Select all</button>
+        <button id="closeRemindersBtn" type="button" class="btn btn-soft">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>
