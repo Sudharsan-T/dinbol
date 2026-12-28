@@ -119,13 +119,13 @@
                 <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
                 <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span>Times (7 am, 18:15)</span>
+              <span>Times (7 am)</span>
             </li>
             <li class="rule-chip">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 12h14M5 12l3-3M5 12l3 3M19 12l-3-3M19 12l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span>Lengths (30 min, 1 hr)</span>
+              <span>Lengths (30m)</span>
             </li>
             <li class="rule-chip rule-chip-urgent">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -138,7 +138,7 @@
         </div>
       </section>
 
-      <section class="card day-card" aria-labelledby="dayHeading">
+      <section id="dayCard" class="card day-card" aria-labelledby="dayHeading">
         <div class="card-head day-head">
           <div>
             <p class="eyebrow">Step 2 · Sorted day</p>
@@ -186,8 +186,14 @@
     </main>
 
     <footer class="footer" role="contentinfo">
-      <p>Your plan stays in this browser. Nothing is sent anywhere in this demo.</p>
-      <p class="footer-note">Voice typing works best in Chrome; typing works in every browser.</p>
+      <div class="footer-copy">
+        <p>Your plan stays in this browser. Nothing is sent anywhere in this demo.</p>
+        <p class="footer-note">Voice typing works best in Chrome; typing works in every browser.</p>
+      </div>
+      <p class="amplify-status" data-amplify-status="not-deployed">
+        <span class="amplify-dot" aria-hidden="true"></span>
+        <span>AWS Amplify Hosting ready (<code>amplify.yml</code>) · Not deployed yet</span>
+      </p>
     </footer>
   </div>
 

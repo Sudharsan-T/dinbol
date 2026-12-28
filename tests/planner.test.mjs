@@ -129,3 +129,36 @@ test("warm paper design system and app accessibility contracts", () => {
   assert.match(app, /clearDialog\.addEventListener\("close"/);
   assert.match(app, /remindersDialog\.addEventListener\("close"/);
 });
+
+test("visible Amplify not-deployed proof, artifact refs, and zero purple/blue palette", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const amplify = readFileSync(new URL("../amplify.yml", import.meta.url), "utf8");
+
+  assert.match(html, /data-amplify-status="not-deployed"/);
+  assert.match(html, /amplify\.yml/);
+  assert.match(html, /Not deployed yet/i);
+  assert.match(css, /h1\s*\{[^}]*text-wrap:\s*balance/s);
+  assert.match(app, /scrollToDayOnMobile/);
+
+  // Every local asset referenced by index.html/app.js must be shipped in amplify.yml
+  const localRefs = [
+    ...[...html.matchAll(/(?:href|src)="\.\/([^"]+)"/g)].map((m) => m[1]),
+    ...[...app.matchAll(/from\s+"\.\/([^"]+)"/g)].map((m) => m[1]),
+  ];
+  assert.ok(localRefs.length >= 3);
+  for (const ref of localRefs) {
+    assert.ok(amplify.includes(`- ${ref}`), `amplify.yml missing referenced file ${ref}`);
+  }
+
+  // Verify no blue or purple saturated hex colors exist in the theme files
+  const hexes = [...new Set((css + html + app).match(/#[0-9a-fA-F]{6}\b/g) || [])];
+  for (const hex of hexes) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const isBlueOrPurple = b > Math.max(r, g) + 12;
+    assert.equal(isBlueOrPurple, false, `Unexpected blue/purple hex found: ${hex}`);
+  }
+});

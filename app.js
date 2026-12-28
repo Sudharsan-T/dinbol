@@ -2,6 +2,7 @@ import { parsePlan, sortDay, groupBySlot, reminderText, daySummary } from "./pla
 
 const input = document.querySelector("#planInput");
 const form = document.querySelector("#planForm");
+const dayCard = document.querySelector("#dayCard");
 const dayView = document.querySelector("#dayView");
 const summary = document.querySelector("#summary");
 const voiceNote = document.querySelector("#voiceNote");
@@ -343,6 +344,12 @@ function render(focusItemId = null) {
   }
 }
 
+function scrollToDayOnMobile() {
+  if (!dayCard || !window.matchMedia("(max-width: 899px)").matches) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  dayCard.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+}
+
 function makeDay() {
   cancelPendingDraftSave();
   const raw = input.value.trim();
@@ -361,6 +368,7 @@ function makeDay() {
   if (items.length) {
     setBanner(voiceNote, `Sorted ${items.length} ${items.length === 1 ? "item" : "items"} into your day.`, "success");
     showToast(`Sorted ${items.length} ${items.length === 1 ? "item" : "items"}.`, "success");
+    scrollToDayOnMobile();
   } else {
     setBanner(voiceNote, "Could not find any tasks in that note. Try separating items with commas.", "error");
   }
@@ -375,6 +383,7 @@ function loadSampleDay() {
   setBanner(voiceNote, "Sample day loaded. You can edit the text or tick tasks off.", "success");
   showToast("Sample day loaded.", "success");
   render();
+  scrollToDayOnMobile();
 }
 
 function performClear() {
