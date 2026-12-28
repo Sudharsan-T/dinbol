@@ -89,11 +89,18 @@ Verified from AWS Amplify Your Ideas Gate 3 rubric (multi-gate: Gate 1 AI+human 
 
 | ID | Task | Serves | Acceptance Criteria | Commit |
 |---|---|---|---|---|
-| **T1** | Write `CAPTAIN.md` plan | Deadline + Sponsor proof + Demo | Official 4×25% criteria, tested gaps, DO/DO NOT/DROP, demo moment, task queue, AWS blocker present | pending |
-| **T2** | Visible Amplify **not-deployed** proof + warm-paper/mobile fixes + tests | Sponsor proof + Demo | Footer displays `amplify.yml` ready · **not deployed** in warm paper (no purple/blue); `h1` balanced; 360px textarea unclipped; `rule-chips` 1 row on desktop; mobile scrolls to `#dayCard` after sorting; new assertions pass in `npm test` | pending |
-| **T3** | `README.md` judge quickstart | Demo + Sponsor proof | <30s judge quickstart at top, visible `not-deployed` Amplify status, honest limits, links to `CAPTAIN.md`, `SUBMISSION.md`, `docs/` | pending |
-| **T4** | `SUBMISSION.md` + tightened `docs/video-script.md` + synced `docs/deploy-notes.md` & `docs/submission-checklist.md` | Deadline + Sponsor proof + Demo | Category tag (`Daily Life Enhancement`), 4×25% mapping, `$0` free-tier cost estimate, <3 min script, exact AWS Console & CLI steps, honest AWS/registration/Toolkit blockers | pending |
-| **T5** | Verification pass + `amplify.yml` artifact dry-run + Playwright re-audit | Sponsor proof + Demo | `npm test` green; exact 4-file `amplify.yml` bundle serves cleanly (HTTP 200, 0 404s); Playwright 4 viewports 0 errors / 0 overflow / golden flow <30s; screenshots inspected; all commits pushed | pending |
+| **T1** | Write `CAPTAIN.md` plan | Deadline + Sponsor proof + Demo | Official 4×25% criteria, tested gaps, DO/DO NOT/DROP, demo moment, task queue, AWS blocker present | `4068c9d` |
+| **T2** | Visible Amplify **not-deployed** proof + warm-paper/mobile fixes + tests | Sponsor proof + Demo | Footer displays `amplify.yml` ready · **not deployed** in warm paper (no purple/blue); `h1` balanced; 360px textarea unclipped; `rule-chips` 1 row on desktop; mobile scrolls to `#dayCard` after sorting; new assertions pass in `npm test` | `5831530` |
+| **T3** | `README.md` judge quickstart | Demo + Sponsor proof | <30s judge quickstart at top, visible `not-deployed` Amplify status, honest limits, links to `CAPTAIN.md`, `SUBMISSION.md`, `docs/` | `498a532` |
+| **T4** | `SUBMISSION.md` + tightened `docs/video-script.md` + synced `docs/deploy-notes.md` & `docs/submission-checklist.md` | Deadline + Sponsor proof + Demo | Category tag (`Daily Life Enhancement`), 4×25% mapping, `$0` free-tier cost estimate, <3 min script, exact AWS Console & CLI steps, honest AWS/registration/Toolkit blockers | `825c8df` |
+| **T5** | Verification pass + `amplify.yml` artifact dry-run + Playwright re-audit | Sponsor proof + Demo | `npm test` 13/13 green; isolated 4-file `amplify.yml` bundle serves cleanly (0 HTTP 404s); Playwright 4 viewports 0 errors / 0 overflow / `tapUnder44: 0` / golden flow `1.77 s`; screenshots inspected | HEAD |
+
+### T5 Verification Evidence (28 Dec 2026 IST)
+- `npm test`: **13/13 pass** (193.7 ms).
+- Isolated `amplify.yml` dry-run (`index.html`, `styles.css`, `app.js`, `planner.js` copied to temp dir, served via `python3 -m http.server`): **0 HTTP 404s, 0 console/page errors, 0 failed local requests**.
+- Playwright viewports (`360×740`, `390×844`, `768×1024`, `1440×900`): **0 overflow (empty/full), 0 tap targets <44px, `taClips: false`, `ampStatus: "not-deployed"` visible everywhere, `ruleChipRows: 1` on 768px & 1440px, mobile auto-scroll verified (`scrollY` 1190/1067/958)**.
+- Full golden flow (sample day → tick `Walk` → copy dialog → reload persistence → clear confirm → custom parse): **1,765 ms** (<30 s).
+- Palette check: zero purple/blue hex colors anywhere in `index.html`, `styles.css`, `app.js`.
 
 ---
 
