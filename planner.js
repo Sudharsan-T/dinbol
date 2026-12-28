@@ -2,11 +2,11 @@
 
 const CATEGORY_WORDS = {
   health: ["walk", "run", "gym", "yoga", "doctor", "medicine", "sleep", "water", "exercise", "clinic"],
+  people: ["mom", "dad", "mother", "father", "friend", "family", "birthday", "visit", "amma", "appa"],
   work: ["meeting", "call", "email", "mail", "report", "interview", "office", "client", "code", "deploy", "standup"],
   study: ["study", "read", "learn", "course", "practice", "exam", "revise", "book", "class"],
   home: ["buy", "groceries", "cook", "clean", "laundry", "milk", "vegetables", "repair", "home"],
   money: ["pay", "bill", "rent", "bank", "budget", "invoice", "transfer"],
-  people: ["mom", "dad", "mother", "father", "friend", "family", "birthday", "visit", "amma", "appa"],
 };
 
 const SLOT_WORDS = {
@@ -58,9 +58,9 @@ export function parseDuration(text) {
 }
 
 export function guessCategory(text) {
-  const lower = ` ${text.toLowerCase()} `;
+  const lower = String(text || "").toLowerCase();
   for (const [category, words] of Object.entries(CATEGORY_WORDS)) {
-    if (words.some((word) => lower.includes(word))) return category;
+    if (words.some((word) => new RegExp(`\\b${word}\\b`, "i").test(lower))) return category;
   }
   return "life";
 }
@@ -76,8 +76,9 @@ export function guessSlot(text, time) {
 
 function cleanTitle(text) {
   return text
-    .replace(/\b(at|by|around)\s+\d{1,2}(:\d{2})?\s*(am|pm)?\b/gi, "")
+    .replace(/\b(?:at|by|around)\s+(?:\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))\b/gi, "")
     .replace(/\bfor\s+(\d+(\.\d+)?\s*(hours?|hrs?|minutes?|mins?)|half an hour)\b/gi, "")
+    .replace(/\b(?:in the (?:morning|afternoon|evening|night)|at night|this (?:morning|afternoon|evening)|before sleep|at noon|around noon)\b/gi, "")
     .replace(/\b(urgent|important|please|remind me to|i need to|i have to|i want to)\b/gi, "")
     .replace(/\s+/g, " ")
     .replace(/^[\s,.;]+|[\s,.;]+$/g, "")
@@ -86,7 +87,7 @@ function cleanTitle(text) {
 
 export function splitPlan(text) {
   return String(text || "")
-    .split(/\n|;|\.(?=\s|$)|,\s*(?=(?:then\s+)?[a-z])|\s+then\s+|\s+and then\s+/i)
+    .split(/\n|;|\.(?=\s|$)|,\s*(?=(?:then\s+)?[a-z])|,\s+(?=\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\d{1,2}:\d{2}\b)|\s+then\s+|\s+and then\s+/i)
     .map((part) => part.replace(/^[\s,.;]+|[\s,.;]+$/g, "").trim())
     .filter(Boolean);
 }
@@ -130,10 +131,22 @@ export function groupBySlot(items) {
   return groups;
 }
 
+const SLOT_PHRASES = {
+  morning: "in the morning",
+  afternoon: "in the afternoon",
+  evening: "in the evening",
+  night: "at night",
+};
+
 export function reminderText(item) {
-  const when = item.time ? ` at ${item.time.label}` : ` in the ${item.slot}`;
+  const slotPhrase = SLOT_PHRASES[item.slot];
+  const when = item.time
+    ? ` at ${item.time.label}`
+    : slotPhrase && !item.title.toLowerCase().includes(slotPhrase)
+      ? ` ${slotPhrase}`
+      : "";
   const length = item.durationMinutes ? ` Keep ${item.durationMinutes} minutes for it.` : "";
-  return `Reminder: ${item.title}${item.slot === "anytime" && !item.time ? "" : when}.${length}`;
+  return `Reminder: ${item.title}${when}.${length}`;
 }
 
 export function daySummary(items) {

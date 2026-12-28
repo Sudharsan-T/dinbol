@@ -1,4 +1,4 @@
-import { parsePlan, groupBySlot, reminderText, daySummary } from "./planner.js";
+import { parsePlan, sortDay, groupBySlot, reminderText, daySummary } from "./planner.js";
 
 const input = document.querySelector("#planInput");
 const form = document.querySelector("#planForm");
@@ -53,6 +53,9 @@ const CHECK_SVG =
 let items = load();
 let activeRecognition = null;
 let toastTimer = null;
+let draftSaveTimer = null;
+let storageWarned = false;
+let clearConfirmed = false;
 
 function setTodayDate() {
   try {
@@ -70,7 +73,7 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (saved && Array.isArray(saved.items)) {
-      input.value = saved.text || "";
+      input.value = typeof saved.text === "string" ? saved.text : "";
       return saved.items;
     }
   } catch {
@@ -79,11 +82,23 @@ function load() {
   return [];
 }
 
+function cancelPendingDraftSave() {
+  if (draftSaveTimer) {
+    clearTimeout(draftSaveTimer);
+    draftSaveTimer = null;
+  }
+}
+
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ text: input.value, items }));
+    return true;
   } catch {
-    /* ignore storage errors */
+    if (!storageWarned) {
+      storageWarned = true;
+      setBanner(voiceNote, "Browser storage is unavailable. Your plan still works here, but won't save after refresh.", "info");
+    }
+    return false;
   }
 }
 
@@ -193,7 +208,7 @@ function renderStats() {
   statMinutes.parentElement.classList.toggle("is-zero", minutes === 0);
 }
 
-function render() {
+function render(focusItemId = null) {
   summary.textContent = daySummary(items);
   renderStats();
   updateInputMeta();
@@ -210,7 +225,7 @@ function render() {
       const link = document.createElement("a");
       link.className = "slot-jump";
       link.href = `#slot-${slot}`;
-      link.setAttribute("aria-label", `Jump to ${SLOT_LABELS[slot]}, ${group.length} items`);
+      link.setAttribute("aria-label", `Jump to ${SLOT_LABELS[slot]}, ${group.length} ${group.length === 1 ? "item" : "items"}`);
       const label = document.createElement("span");
       label.textContent = SLOT_LABELS[slot];
       const count = document.createElement("span");
@@ -256,10 +271,11 @@ function render() {
 
     header.append(titleWrap, meta);
 
-    const list = document.createElement("div");
+    const list = document.createElement("ul");
     list.className = "slot-list";
 
     for (const item of group) {
+      const li = document.createElement("li");
       const row = document.createElement("label");
       const classes = ["item"];
       if (item.done) classes.push("done");
@@ -271,13 +287,17 @@ function render() {
       const box = document.createElement("input");
       box.type = "checkbox";
       box.className = "item-check";
+      box.dataset.itemId = item.id;
       box.checked = Boolean(item.done);
       box.setAttribute("aria-label", `Mark "${item.title}" as done`);
       box.addEventListener("change", () => {
         item.done = box.checked;
         save();
-        render();
-        if (item.done) {
+        render(item.id);
+        const allDone = items.length > 0 && items.every((entry) => entry.done);
+        if (allDone) {
+          showToast("All done for today. Nice work.", "success");
+        } else if (item.done) {
           showToast(`Marked "${item.title}" done.`, "success");
         }
       });
@@ -305,7 +325,8 @@ function render() {
 
       body.append(title, badges, small);
       row.append(checkWrap, body);
-      list.append(row);
+      li.append(row);
+      list.append(li);
     }
 
     section.append(header, list);
@@ -315,9 +336,15 @@ function render() {
   if (!items.length) {
     renderEmptyState();
   }
+
+  if (focusItemId) {
+    const nextBox = dayView.querySelector(`[data-item-id="${CSS.escape(focusItemId)}"]`);
+    if (nextBox) nextBox.focus({ preventScroll: true });
+  }
 }
 
 function makeDay() {
+  cancelPendingDraftSave();
   const raw = input.value.trim();
   if (!raw) {
     items = [];
@@ -340,6 +367,7 @@ function makeDay() {
 }
 
 function loadSampleDay() {
+  cancelPendingDraftSave();
   input.value = SAMPLE_DAY;
   items = parsePlan(input.value);
   save();
@@ -350,6 +378,8 @@ function loadSampleDay() {
 }
 
 function performClear() {
+  cancelPendingDraftSave();
+  const hadItems = items.length > 0;
   if (activeRecognition) {
     try {
       activeRecognition.stop();
@@ -369,7 +399,7 @@ function performClear() {
   setBanner(voiceNote, "");
   setBanner(copyNote, "");
   render();
-  showToast("Day cleared.", "info");
+  showToast(hadItems ? "Day cleared." : "Note cleared.", "info");
   input.focus();
 }
 
@@ -378,7 +408,14 @@ form.addEventListener("submit", (event) => {
   makeDay();
 });
 
-input.addEventListener("input", updateInputMeta);
+input.addEventListener("input", () => {
+  updateInputMeta();
+  cancelPendingDraftSave();
+  draftSaveTimer = setTimeout(() => {
+    draftSaveTimer = null;
+    save();
+  }, 300);
+});
 
 input.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -392,6 +429,7 @@ sampleBtn.addEventListener("click", loadSampleDay);
 clearBtn.addEventListener("click", () => {
   if (!items.length && !input.value.trim()) return;
   if (typeof clearDialog.showModal === "function" && items.length > 0) {
+    clearConfirmed = false;
     clearDialog.showModal();
     cancelClearBtn.focus();
   } else {
@@ -404,6 +442,7 @@ cancelClearBtn.addEventListener("click", () => {
 });
 
 confirmClearBtn.addEventListener("click", () => {
+  clearConfirmed = true;
   clearDialog.close();
   performClear();
 });
@@ -412,19 +451,26 @@ clearDialog.addEventListener("click", (event) => {
   if (event.target === clearDialog) clearDialog.close();
 });
 
+clearDialog.addEventListener("close", () => {
+  if (!clearConfirmed && !clearBtn.disabled) clearBtn.focus();
+  clearConfirmed = false;
+});
+
 copyBtn.addEventListener("click", async () => {
   if (!items.length) {
     setBanner(copyNote, "Make a day first, then copy the reminders.", "info");
     showToast("Make a day first.", "info");
     return;
   }
-  const text = items.map(reminderText).join("\n");
+  const text = sortDay(items)
+    .map((item) => (item.done ? `[Done] ${reminderText(item)}` : reminderText(item)))
+    .join("\n");
   try {
     if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
       throw new Error("Clipboard API unavailable");
     }
     await navigator.clipboard.writeText(text);
-    setBanner(copyNote, "Reminders copied. Paste them anywhere you like.", "success");
+    setBanner(copyNote, "Reminders copied in day order. Paste them anywhere you like.", "success");
     showToast("Reminders copied.", "success");
   } catch {
     setBanner(copyNote, "Ready to copy manually from the reminders dialog.", "info");
@@ -449,11 +495,14 @@ selectRemindersBtn.addEventListener("click", () => {
 
 closeRemindersBtn.addEventListener("click", () => {
   remindersDialog.close();
-  copyBtn.focus();
 });
 
 remindersDialog.addEventListener("click", (event) => {
   if (event.target === remindersDialog) remindersDialog.close();
+});
+
+remindersDialog.addEventListener("close", () => {
+  copyBtn.focus();
 });
 
 speakBtn.addEventListener("click", () => {
@@ -502,6 +551,7 @@ speakBtn.addEventListener("click", () => {
   };
 
   recognition.onend = () => {
+    cancelPendingDraftSave();
     activeRecognition = null;
     setListeningUI(false);
     if (input.value.trim()) {

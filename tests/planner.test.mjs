@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parsePlan, parseTime, parseDuration, groupBySlot, reminderText, daySummary, sortDay } from "../planner.js";
+import { parsePlan, parseTime, parseDuration, guessCategory, groupBySlot, reminderText, daySummary, sortDay } from "../planner.js";
 
 test("parses times with am pm and 24 hour clock", () => {
   assert.deepEqual(parseTime("walk at 7 am"), { hour: 7, minute: 0, label: "7:00 AM" });
@@ -76,10 +76,56 @@ test("mobile layout and Amplify config checks", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const amplify = readFileSync(new URL("../amplify.yml", import.meta.url), "utf8");
   assert.match(html, /name="viewport"\s+content="width=device-width, initial-scale=1"/);
+  assert.match(html, /rel="icon"\s+type="image\/svg\+xml"/);
   assert.match(css, /box-sizing:\s*border-box/);
   assert.match(css, /min-height:\s*44px/);
   assert.match(css, /overflow-wrap:\s*anywhere/);
   for (const file of ["index.html", "styles.css", "app.js", "planner.js"]) {
     assert.ok(amplify.includes(file), `amplify.yml missing ${file}`);
   }
+});
+
+test("reminder lines avoid duplicate slot phrases and use natural night grammar", () => {
+  const sample = "Walk at 7 am for 30 minutes, urgent call with client at 10:30 am, study system design in the afternoon for 1 hour, buy groceries in the evening, call mom at 8 pm, read a book at night for 20 minutes";
+  const groups = groupBySlot(parsePlan(sample));
+  assert.equal(reminderText(groups.afternoon[0]), "Reminder: Study system design in the afternoon. Keep 60 minutes for it.");
+  assert.equal(reminderText(groups.evening[1]), "Reminder: Buy groceries in the evening.");
+  assert.equal(reminderText(groups.night[0]), "Reminder: Read a book at night. Keep 20 minutes for it.");
+});
+
+test("category matching uses word boundaries", () => {
+  assert.equal(guessCategory("Take a moment to stretch"), "life");
+  assert.equal(guessCategory("Buy bread"), "home");
+  assert.equal(guessCategory("Check display settings"), "life");
+  assert.equal(guessCategory("Call mom at 8 pm"), "people");
+  assert.equal(guessCategory("Pay electricity bill"), "money");
+});
+
+test("splits comma-separated timed items and preserves bare numbers and thousands", () => {
+  const items = parsePlan("walk at 7 am, 2 pm dentist, save 1,000 rupees, increase count by 2");
+  assert.equal(items.length, 4);
+  assert.equal(items[1].time.label, "2:00 PM");
+  assert.equal(items[1].slot, "afternoon");
+  assert.match(items[2].title, /1,000/);
+  assert.match(items[3].title, /by 2/i);
+});
+
+test("warm paper design system and app accessibility contracts", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+  assert.doesNotMatch(css, /linear-gradient/i);
+  // Only the dot-paper pattern in body::before may use radial-gradient
+  const radialMatches = css.match(/radial-gradient/gi) || [];
+  assert.equal(radialMatches.length, 1);
+
+  assert.match(css, /\.slot-jump\s*\{[^}]*min-height:\s*44px/);
+  assert.match(html, /name="theme-color"\s+content="#f6efe2"/);
+  assert.match(app, /sortDay\(items\)/);
+  assert.match(app, /dataItemId|dataset\.itemId/);
+  assert.match(app, /createElement\("ul"\)/);
+  assert.match(app, /draftSaveTimer/);
+  assert.match(app, /clearDialog\.addEventListener\("close"/);
+  assert.match(app, /remindersDialog\.addEventListener\("close"/);
 });

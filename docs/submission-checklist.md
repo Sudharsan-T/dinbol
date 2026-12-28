@@ -14,12 +14,13 @@ Safe finish date. 15 Jan 2027 IST. The listed close is 16 Jan 2027 at 1:29 pm IS
 
 ## Order of work
 
-1. Register for AWS Amplify Your Ideas on 30 Dec 2026 as planned.
-2. Push the public repo.
-3. Deploy on Amplify and test the live link on phone and laptop.
-4. Record the video on the live link.
-5. Publish the article with the live link and repo link.
-6. Send the entry by 15 Jan 2027 IST and keep proof of the send.
+1. [x] Public repo pushed with MIT licence (`https://github.com/Sudharsan-T/dinbol`).
+2. [x] Local audit, warm-paper UI polish, accessibility & parser fixes, `amplify.yml` ready, 12/12 tests passing.
+3. [ ] Register for AWS Amplify Your Ideas (not registered yet; plan 30 Dec 2026).
+4. [ ] Unblock AWS login/password, set billing alert, deploy on Amplify Hosting, and test the live HTTPS link on phone and laptop.
+5. [ ] Record the video on the live link.
+6. [ ] Publish the article with the live link and repo link.
+7. [ ] Send the entry by 15 Jan 2027 IST and keep proof of the send.
 
 ## Guard rails
 

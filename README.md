@@ -39,8 +39,9 @@ npm test
 
 ## Current status and limits
 
-* All 8 Node tests in `tests/planner.test.mjs` pass.
-* Nothing is deployed to AWS Amplify yet; deployment notes live in `docs/deploy-notes.md`.
+* All 12 Node tests in `tests/planner.test.mjs` pass.
+* Pushed to the public GitHub repo (`https://github.com/Sudharsan-T/dinbol`), MIT licensed.
+* Not deployed to AWS Amplify yet — blocked on AWS account access/password and missing `aws`/`amplify` CLIs locally; exact blocker and ready-to-run deploy steps live in `docs/deploy-notes.md`.
 * Voice typing depends on browser speech recognition support.
 * Task splitting and time extraction use simple deterministic rules, not a language model.
 * There are no accounts, no cloud sync, no server and no phone reminders in this version.
