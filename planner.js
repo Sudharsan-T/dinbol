@@ -1,5 +1,11 @@
 // DinBol core logic. Pure functions so the day plan can be tested without a browser.
 
+export const MAX_PLAN_LENGTH = 5000;
+export const MAX_PLAN_ITEMS = 100;
+
+export const VALID_SLOTS = Object.freeze(["morning", "afternoon", "evening", "night", "anytime"]);
+export const VALID_CATEGORIES = Object.freeze(["health", "people", "work", "study", "home", "money", "life"]);
+
 const CATEGORY_WORDS = {
   health: ["walk", "run", "gym", "yoga", "doctor", "medicine", "sleep", "water", "exercise", "clinic"],
   people: ["mom", "dad", "mother", "father", "friend", "family", "birthday", "visit", "amma", "appa"],
@@ -8,6 +14,11 @@ const CATEGORY_WORDS = {
   home: ["buy", "groceries", "cook", "clean", "laundry", "milk", "vegetables", "repair", "home"],
   money: ["pay", "bill", "rent", "bank", "budget", "invoice", "transfer"],
 };
+
+const CATEGORY_REGEXES = Object.entries(CATEGORY_WORDS).map(([category, words]) => [
+  category,
+  new RegExp(`\\b(?:${words.join("|")})\\b`, "i"),
+]);
 
 const SLOT_WORDS = {
   morning: ["morning", "breakfast", "sunrise"],
@@ -48,7 +59,7 @@ export function formatTime(hour, minute = 0) {
 }
 
 export function parseDuration(text) {
-  const lower = text.toLowerCase();
+  const lower = String(text || "").toLowerCase();
   const hours = lower.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b/);
   if (hours) return Math.round(Number(hours[1]) * 60);
   const minutes = lower.match(/(\d+)\s*(?:minutes?|mins?)\b/);
@@ -59,15 +70,15 @@ export function parseDuration(text) {
 
 export function guessCategory(text) {
   const lower = String(text || "").toLowerCase();
-  for (const [category, words] of Object.entries(CATEGORY_WORDS)) {
-    if (words.some((word) => new RegExp(`\\b${word}\\b`, "i").test(lower))) return category;
+  for (const [category, pattern] of CATEGORY_REGEXES) {
+    if (pattern.test(lower)) return category;
   }
   return "life";
 }
 
 export function guessSlot(text, time) {
   if (time) return slotForHour(time.hour);
-  const lower = text.toLowerCase();
+  const lower = String(text || "").toLowerCase();
   for (const [slot, words] of Object.entries(SLOT_WORDS)) {
     if (words.some((word) => lower.includes(word))) return slot;
   }
@@ -86,10 +97,12 @@ function cleanTitle(text) {
 }
 
 export function splitPlan(text) {
-  return String(text || "")
+  const bounded = String(text || "").slice(0, MAX_PLAN_LENGTH);
+  return bounded
     .split(/\n|;|\.(?=\s|$)|,\s*(?=(?:then\s+)?[a-z])|,\s+(?=\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\d{1,2}:\d{2}\b)|\s+then\s+|\s+and then\s+/i)
     .map((part) => part.replace(/^[\s,.;]+|[\s,.;]+$/g, "").trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, MAX_PLAN_ITEMS);
 }
 
 export function parsePlan(text) {
@@ -111,11 +124,55 @@ export function parsePlan(text) {
   });
 }
 
-const SLOT_ORDER = { morning: 0, afternoon: 1, evening: 2, night: 3, anytime: 4 };
+const SLOT_ORDER = Object.assign(Object.create(null), {
+  morning: 0,
+  afternoon: 1,
+  evening: 2,
+  night: 3,
+  anytime: 4,
+});
+
+function safeSlot(slot) {
+  return typeof slot === "string" && Object.hasOwn(SLOT_ORDER, slot) ? slot : "anytime";
+}
+
+function safeCategory(category) {
+  return typeof category === "string" && VALID_CATEGORIES.includes(category) ? category : "life";
+}
+
+function safeTime(time) {
+  if (!time || typeof time !== "object") return null;
+  const hour = Number(time.hour);
+  const minute = Number(time.minute);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return null;
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) return null;
+  return { hour, minute, label: formatTime(hour, minute) };
+}
+
+export function sanitizeItem(entry, index = 0) {
+  if (!entry || typeof entry !== "object") return null;
+  const raw = typeof entry.raw === "string" ? entry.raw.slice(0, 500).trim() : "";
+  const rawTitle = typeof entry.title === "string" ? entry.title.slice(0, 500).trim() : raw;
+  if (!rawTitle) return null;
+  const duration = Number(entry.durationMinutes);
+  const durationMinutes = Number.isFinite(duration) && duration > 0 && duration <= 1440 ? Math.round(duration) : null;
+  const id = typeof entry.id === "string" && /^item-\d{1,4}$/.test(entry.id) ? entry.id : `item-${index + 1}`;
+  return {
+    id,
+    title: rawTitle,
+    raw: raw || rawTitle,
+    time: safeTime(entry.time),
+    durationMinutes,
+    category: safeCategory(entry.category),
+    slot: safeSlot(entry.slot),
+    priority: entry.priority === "high" ? "high" : "normal",
+    done: Boolean(entry.done),
+  };
+}
 
 export function sortDay(items) {
   return [...items].sort((a, b) => {
-    const slotDiff = SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot];
+    const slotDiff = SLOT_ORDER[safeSlot(a.slot)] - SLOT_ORDER[safeSlot(b.slot)];
     if (slotDiff !== 0) return slotDiff;
     const aTime = a.time ? a.time.hour * 60 + a.time.minute : Number.MAX_SAFE_INTEGER;
     const bTime = b.time ? b.time.hour * 60 + b.time.minute : Number.MAX_SAFE_INTEGER;
@@ -127,7 +184,10 @@ export function sortDay(items) {
 
 export function groupBySlot(items) {
   const groups = { morning: [], afternoon: [], evening: [], night: [], anytime: [] };
-  for (const item of sortDay(items)) groups[item.slot].push(item);
+  for (const item of sortDay(items)) {
+    const slot = safeSlot(item.slot);
+    if (Object.hasOwn(groups, slot)) groups[slot].push(item);
+  }
   return groups;
 }
 

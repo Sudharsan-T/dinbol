@@ -1,7 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parsePlan, parseTime, parseDuration, guessCategory, groupBySlot, reminderText, daySummary, sortDay } from "../planner.js";
+import {
+  parsePlan,
+  parseTime,
+  parseDuration,
+  guessCategory,
+  groupBySlot,
+  reminderText,
+  daySummary,
+  sortDay,
+  sanitizeItem,
+  MAX_PLAN_LENGTH,
+  MAX_PLAN_ITEMS,
+} from "../planner.js";
 
 test("parses times with am pm and 24 hour clock", () => {
   assert.deepEqual(parseTime("walk at 7 am"), { hour: 7, minute: 0, label: "7:00 AM" });
@@ -110,24 +122,88 @@ test("splits comma-separated timed items and preserves bare numbers and thousand
   assert.match(items[3].title, /by 2/i);
 });
 
-test("warm paper design system and app accessibility contracts", () => {
+test("neo-brutalist graph-paper design system and app accessibility contracts", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
+  // No gradient slop anywhere in CSS (graph-paper uses crisp inline SVG grid)
   assert.doesNotMatch(css, /linear-gradient/i);
-  // Only the dot-paper pattern in body::before may use radial-gradient
-  const radialMatches = css.match(/radial-gradient/gi) || [];
-  assert.equal(radialMatches.length, 1);
+  assert.doesNotMatch(css, /radial-gradient/i);
 
+  // Neo-brutalist core visual tokens & components
+  assert.match(html, /name="theme-color"\s+content="#fffdf5"/);
+  assert.match(css, /border:\s*2px solid var\(--border\)/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /\.slot-jump\s*\{[^}]*min-height:\s*44px/);
-  assert.match(html, /name="theme-color"\s+content="#f6efe2"/);
+  assert.match(html, /id="stepperNav"/);
+  assert.match(html, /id="traceCard"/);
+  assert.match(html, /id="traceNodes"/);
+  assert.match(html, /id="traceBackBtn"/);
+  assert.match(html, /id="traceNextBtn"/);
+  assert.match(html, /id="filterBar"/);
+  assert.match(html, /id="whyCard"/);
+  assert.match(html, /id="decisionCard"/);
+
   assert.match(app, /sortDay\(items\)/);
   assert.match(app, /dataItemId|dataset\.itemId/);
   assert.match(app, /createElement\("ul"\)/);
   assert.match(app, /draftSaveTimer/);
   assert.match(app, /clearDialog\.addEventListener\("close"/);
   assert.match(app, /remindersDialog\.addEventListener\("close"/);
+});
+
+test("security hardening: zero HTML sinks, CSP/headers, and sanitized storage", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const customHttp = readFileSync(new URL("../customHttp.yml", import.meta.url), "utf8");
+
+  // No raw HTML injection or dynamic code execution sinks
+  assert.doesNotMatch(app, /\.(?:innerHTML|outerHTML)\s*=/);
+  assert.doesNotMatch(app, /insertAdjacentHTML|document\.write|eval\(|new Function/);
+
+  // Meta CSP + referrer policy in index.html
+  assert.match(html, /http-equiv="Content-Security-Policy"/);
+  assert.match(html, /object-src 'none'/);
+  assert.match(html, /name="referrer"\s+content="no-referrer"/);
+  assert.match(html, /maxlength="5000"/);
+
+  // Amplify Hosting security headers
+  assert.match(customHttp, /Strict-Transport-Security/);
+  assert.match(customHttp, /X-Content-Type-Options[\s\S]*nosniff/);
+  assert.match(customHttp, /X-Frame-Options[\s\S]*DENY/);
+  assert.match(customHttp, /Referrer-Policy[\s\S]*no-referrer/);
+  assert.match(customHttp, /microphone=\(self\)/);
+  assert.match(customHttp, /frame-ancestors 'none'/);
+
+  // Prototype pollution and malformed item sanitization
+  const malicious = [
+    { id: 'bad"id', title: "Evil slot", slot: "__proto__", category: "evil", priority: "root", time: { hour: 99, minute: -5 }, durationMinutes: 999999, done: 1 },
+    { title: "Ctor slot", slot: "constructor" },
+    { title: "ToString slot", slot: "toString" },
+    null,
+    42,
+    { title: "   " },
+  ];
+  const cleaned = malicious.map((entry, idx) => sanitizeItem(entry, idx)).filter(Boolean);
+  assert.equal(cleaned.length, 3);
+  assert.equal(cleaned[0].id, "item-1");
+  assert.equal(cleaned[0].slot, "anytime");
+  assert.equal(cleaned[0].category, "life");
+  assert.equal(cleaned[0].priority, "normal");
+  assert.equal(cleaned[0].time, null);
+  assert.equal(cleaned[0].durationMinutes, null);
+  assert.equal(cleaned[0].done, true);
+  assert.equal(cleaned[1].slot, "anytime");
+  assert.equal(cleaned[2].slot, "anytime");
+
+  const grouped = groupBySlot(cleaned);
+  assert.equal(grouped.anytime.length, 3);
+
+  // Input length and item count bounds
+  const huge = Array.from({ length: 200 }, (_, i) => `task ${i}`).join("\n");
+  assert.ok(parsePlan(huge).length <= MAX_PLAN_ITEMS);
+  assert.ok(MAX_PLAN_LENGTH === 5000);
 });
 
 test("visible Amplify not-deployed proof, artifact refs, and zero purple/blue palette", () => {
