@@ -11,9 +11,9 @@ Status as of 28 Dec 2026 IST. Nothing is deployed yet. No secrets exist in this 
 ## What is already ready
 
 * Public GitHub repo pushed with MIT licence: `https://github.com/Sudharsan-T/dinbol` (branch `main`).
-* Static site verified locally (`index.html`, `styles.css`, `app.js`, `planner.js`) with inline SVG favicon (no 404s) and zero external backend or secrets.
+* Static site verified locally (`index.html`, `styles.css`, `app.js`, `planner.js`) with inline SVG favicon (no 404s), visible footer Amplify status pill (`not-deployed`), and zero external backend or secrets.
 * `amplify.yml` sits at the repo root, skips the build step, and publishes the four site files.
-* Local tests pass (`npm test` — 12/12 passing).
+* Local tests pass (`npm test` — 13/13 passing, including Amplify artifact reference and warm-paper palette checks).
 
 ## Why Amplify fits
 

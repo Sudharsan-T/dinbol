@@ -15,12 +15,12 @@ Safe finish date. 15 Jan 2027 IST. The listed close is 16 Jan 2027 at 1:29 pm IS
 ## Order of work
 
 1. [x] Public repo pushed with MIT licence (`https://github.com/Sudharsan-T/dinbol`).
-2. [x] Local audit, warm-paper UI polish, accessibility & parser fixes, `amplify.yml` ready, 12/12 tests passing.
-3. [ ] Register for AWS Amplify Your Ideas (not registered yet; plan 30 Dec 2026).
+2. [x] Local audit, warm-paper UI polish, visible Amplify `not-deployed` footer proof, mobile 360px fixes, `README.md` quickstart, `SUBMISSION.md`, `CAPTAIN.md`, `amplify.yml` ready, 13/13 tests passing.
+3. [ ] Register for AWS Amplify Your Ideas on `builder.aws.com` (not registered yet; plan 30 Dec 2026) and confirm AWS Agent Toolkit Amplify skill requirement.
 4. [ ] Unblock AWS login/password, set billing alert, deploy on Amplify Hosting, and test the live HTTPS link on phone and laptop.
-5. [ ] Record the video on the live link.
-6. [ ] Publish the article with the live link and repo link.
-7. [ ] Send the entry by 15 Jan 2027 IST and keep proof of the send.
+5. [ ] Replace `not-deployed` status with verified live URL, then record the <3 min video on the live link (`docs/video-script.md`).
+6. [ ] Publish the 500+ word article (`docs/article-outline.md`) with live link, repo link, and `$0/mo` cost estimate.
+7. [ ] Send the entry by 15 Jan 2027 IST (before 16 Jan 2027, 1:29 PM IST close) and keep proof of the send.
 
 ## Guard rails
 
