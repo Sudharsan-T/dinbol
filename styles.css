@@ -1409,7 +1409,8 @@ textarea:focus {
 
 .trace-picker {
   min-height: 44px;
-  max-width: 260px;
+  width: 100%;
+  max-width: 100%;
   padding: 6px 12px;
   border: 2px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1420,6 +1421,13 @@ textarea:focus {
   font-weight: 800;
   box-shadow: var(--shadow-xs);
   cursor: pointer;
+}
+
+@media (min-width: 600px) {
+  .trace-picker {
+    width: auto;
+    max-width: 260px;
+  }
 }
 
 .trace-picker:focus-visible {

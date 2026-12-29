@@ -856,6 +856,11 @@ decisionSampleBtn.addEventListener("click", () => {
 });
 
 decisionSpeakBtn.addEventListener("click", () => {
+  const captureCard = document.querySelector("#captureCard");
+  if (captureCard) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    captureCard.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
   speakBtn.click();
 });
 
@@ -919,27 +924,56 @@ speakBtn.addEventListener("click", () => {
   }
 
   const recognition = new Recognition();
+  const baseText = input.value.trim();
+  const joinPrefix = baseText ? (/[,;.\n]$/.test(baseText) ? `${baseText} ` : `${baseText}, `) : "";
   activeRecognition = recognition;
   let hadError = false;
   recognition.lang = "en-IN";
   recognition.interimResults = true;
   setListeningUI(true);
-  setBanner(voiceNote, "Listening. Say your whole day, then pause.", "listening");
+  setBanner(
+    voiceNote,
+    baseText
+      ? "Listening. Speak your next tasks — they will be added to your note."
+      : "Listening. Say your whole day, then pause.",
+    "listening",
+  );
 
   recognition.onresult = (event) => {
-    const transcript = [...event.results].map((result) => result[0].transcript).join(" ");
-    input.value = transcript.slice(0, MAX_PLAN_LENGTH);
+    const transcript = [...event.results].map((result) => result[0].transcript).join(" ").trim();
+    const combined = transcript ? `${joinPrefix}${transcript}` : baseText;
+    input.value = combined.slice(0, MAX_PLAN_LENGTH);
     updateInputMeta();
   };
 
-  recognition.onerror = () => {
+  recognition.onerror = (event) => {
     hadError = true;
-    setBanner(
-      voiceNote,
-      "Voice stopped early. Your words so far are in the box. You can type the rest.",
-      "error",
-    );
-    showToast("Voice stopped early.", "error");
+    const code = event?.error || "";
+    if (code === "not-allowed" || code === "service-not-allowed") {
+      setBanner(
+        voiceNote,
+        "Microphone access blocked. Allow mic permission in browser settings, or type your day above.",
+        "error",
+      );
+      showToast("Microphone blocked.", "error");
+    } else if (code === "no-speech") {
+      setBanner(voiceNote, "No speech heard. Try again or type your day above.", "info");
+      showToast("No speech heard.", "info");
+    } else if (code === "network") {
+      setBanner(
+        voiceNote,
+        "Voice recognition needs a connection in this browser. You can keep typing offline.",
+        "error",
+      );
+      showToast("Voice network error.", "error");
+    } else {
+      setBanner(
+        voiceNote,
+        "Voice stopped early. Your words so far are in the box. You can type the rest.",
+        "error",
+      );
+      showToast("Voice stopped early.", "error");
+    }
   };
 
   recognition.onend = () => {

@@ -27,6 +27,12 @@ const SLOT_WORDS = {
   night: ["night", "bedtime", "before sleep"],
 };
 
+function normalizeMeridiem(text) {
+  return String(text || "")
+    .replace(/\b([ap])\.m\.?(?=\s|$|[,;!?])/gi, "$1m")
+    .replace(/\bin the night\b/gi, "at night");
+}
+
 export function slotForHour(hour) {
   if (hour === null || hour === undefined) return "anytime";
   if (hour < 12) return "morning";
@@ -35,18 +41,41 @@ export function slotForHour(hour) {
   return "night";
 }
 
+function inferMeridiemFromContext(hour, lower) {
+  if (hour < 1 || hour > 11) return hour;
+  const saysEvening = /\b(?:evening|dinner|sunset)\b/.test(lower);
+  const saysNight = /\b(?:night|bedtime|before sleep)\b/.test(lower);
+  const saysAfternoon = /\b(?:afternoon|lunch)\b/.test(lower);
+  if (saysEvening || (saysNight && hour >= 5) || (saysAfternoon && hour <= 6)) {
+    return hour + 12;
+  }
+  return hour;
+}
+
 export function parseTime(text) {
-  const lower = String(text || "").toLowerCase();
+  const lower = normalizeMeridiem(text).toLowerCase();
   for (const match of lower.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/g)) {
     let hour = Number(match[1]);
     const minute = match[2] ? Number(match[2]) : 0;
     const suffix = match[3];
     if (hour > 23 || minute > 59) continue;
-    if (!suffix && !match[2]) continue; // a bare number is not a time
+
+    // Accept bare clock hour only when preceded by at/by/around/before AND paired with a slot cue
+    const matchIndex = match.index ?? 0;
+    const before = lower.slice(Math.max(0, matchIndex - 10), matchIndex);
+    const hasTimePrep = /\b(?:at|by|around|before)\s+$/.test(before);
+    const hasSlotCue = /\b(?:morning|afternoon|evening|night|dinner|lunch|bedtime)\b/.test(lower);
+    if (!suffix && !match[2] && !(hasTimePrep && hasSlotCue && hour >= 1 && hour <= 12)) {
+      continue;
+    }
+
     if (suffix === "pm" && hour > 12) continue;
     if (suffix === "am" && hour > 12) continue;
     if (suffix === "pm" && hour < 12) hour += 12;
     if (suffix === "am" && hour === 12) hour = 0;
+    if (!suffix && hour >= 1 && hour <= 11) {
+      hour = inferMeridiemFromContext(hour, lower);
+    }
     return { hour, minute, label: formatTime(hour, minute) };
   }
   return null;
@@ -60,6 +89,8 @@ export function formatTime(hour, minute = 0) {
 
 export function parseDuration(text) {
   const lower = String(text || "").toLowerCase();
+  const combo = lower.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\s*(?:and\s*)?(\d+)\s*(?:minutes?|mins?)\b/);
+  if (combo) return Math.round(Number(combo[1]) * 60) + Number(combo[2]);
   const hours = lower.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b/);
   if (hours) return Math.round(Number(hours[1]) * 60);
   const minutes = lower.match(/(\d+)\s*(?:minutes?|mins?)\b/);
@@ -78,7 +109,7 @@ export function guessCategory(text) {
 
 export function guessSlot(text, time) {
   if (time) return slotForHour(time.hour);
-  const lower = String(text || "").toLowerCase();
+  const lower = normalizeMeridiem(text).toLowerCase();
   for (const [slot, words] of Object.entries(SLOT_WORDS)) {
     if (words.some((word) => lower.includes(word))) return slot;
   }
@@ -86,21 +117,23 @@ export function guessSlot(text, time) {
 }
 
 function cleanTitle(text) {
-  return text
-    .replace(/\b(?:at|by|around)\s+(?:\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))\b/gi, "")
-    .replace(/\bfor\s+(\d+(\.\d+)?\s*(hours?|hrs?|minutes?|mins?)|half an hour)\b/gi, "")
+  return normalizeMeridiem(text)
+    .replace(/^(?:and\s+)?then\s+/i, "")
+    .replace(/\b(?:at|by|around|before)\s+(?:\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))\b/gi, "")
+    .replace(/\b(?:at|by|around|before)\s+(\d{1,2})\b(?=\s*(?:in the (?:morning|afternoon|evening|night)|at night|this (?:morning|afternoon|evening)))/gi, "")
+    .replace(/\bfor\s+(\d+(?:\.\d+)?\s*(?:hours?|hrs?)\s*(?:and\s*)?\d+\s*(?:minutes?|mins?)|\d+(?:\.\d+)?\s*(?:hours?|hrs?|minutes?|mins?)|half an hour)\b/gi, "")
     .replace(/\b(?:in the (?:morning|afternoon|evening|night)|at night|this (?:morning|afternoon|evening)|before sleep|at noon|around noon)\b/gi, "")
-    .replace(/\b(urgent|important|please|remind me to|i need to|i have to|i want to)\b/gi, "")
+    .replace(/\b(?:urgent|important|please|remind me to|i need to|i have to|i want to)\b/gi, "")
     .replace(/\s+/g, " ")
-    .replace(/^[\s,.;]+|[\s,.;]+$/g, "")
+    .replace(/^[\s,.;:!\-–—]+|[\s,.;]+$/g, "")
     .trim();
 }
 
 export function splitPlan(text) {
-  const bounded = String(text || "").slice(0, MAX_PLAN_LENGTH);
+  const bounded = normalizeMeridiem(String(text || "").slice(0, MAX_PLAN_LENGTH));
   return bounded
-    .split(/\n|;|\.(?=\s|$)|,\s*(?=(?:then\s+)?[a-z])|,\s+(?=\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\d{1,2}:\d{2}\b)|\s+then\s+|\s+and then\s+/i)
-    .map((part) => part.replace(/^[\s,.;]+|[\s,.;]+$/g, "").trim())
+    .split(/\n|;|\.(?=\s|$)|,\s*(?:(?:and\s+)?then\s+)?(?=[a-z])|,\s+(?=\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\d{1,2}:\d{2}\b)|\s+and\s+then\s+|\s+then\s+/i)
+    .map((part) => part.replace(/^[\s,.;:!\-–—]+|[\s,.;]+$/g, "").trim())
     .filter(Boolean)
     .slice(0, MAX_PLAN_ITEMS);
 }
@@ -199,10 +232,12 @@ const SLOT_PHRASES = {
 };
 
 export function reminderText(item) {
-  const slotPhrase = SLOT_PHRASES[item.slot];
+  const slot = safeSlot(item.slot);
+  const slotPhrase = SLOT_PHRASES[slot];
+  const hasSlotWord = slot !== "anytime" && new RegExp(`\\b${slot}\\b`, "i").test(item.title);
   const when = item.time
     ? ` at ${item.time.label}`
-    : slotPhrase && !item.title.toLowerCase().includes(slotPhrase)
+    : slotPhrase && !hasSlotWord
       ? ` ${slotPhrase}`
       : "";
   const length = item.durationMinutes ? ` Keep ${item.durationMinutes} minutes for it.` : "";
